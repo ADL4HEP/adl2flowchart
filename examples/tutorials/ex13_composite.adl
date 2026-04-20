@@ -1,0 +1,78 @@
+# ADL/CL example 13: Composite objects and region inheritance
+#
+# This example exercises the newly-introduced ADL extensions:
+#   * `composite <name>` blocks that build candidate tuples from one or
+#     more collections via a combinator (disjoint / cartesian / union)
+#     with named bindings that may be referenced in the body.
+#   * Region inheritance: a region that begins with `take <other-region>`
+#     inherits every criterion from the named parent region.
+#   * `bins <var> e0 e1 e2 ...` inside a region.
+
+info analysis
+  title "ADL/CL ex13: Composite objects and region inheritance"
+  experiment CMS
+  id "tutorial"
+  sqrtS 13.0
+  lumi 138.0
+
+# --- OBJECTS ------------------------------------------------------------
+
+object electrons
+  take ELE
+  select pT(ELE) > 15
+  select abs(eta(ELE)) < 2.4
+
+object muons
+  take MUO
+  select pT(MUO) > 15
+  select abs(eta(MUO)) < 2.4
+
+# A union-style collection, using the legacy sugar:
+object leptons : Union(electrons, muons)
+
+# --- COMPOSITES ---------------------------------------------------------
+
+# Opposite-sign same-flavour electron pairs built with the `disjoint`
+# combinator.  The two bindings l1 / l2 refer to distinct entries from
+# the `electrons` collection.  A derived candidate Z is declared in the
+# body and then filtered to a Z-mass window.
+composite Zee
+  take disjoint(electrons l1, electrons l2)
+  select l1.charge + l2.charge == 0
+  object Z = l1 + l2
+  select mass(Z) [] 80 100
+
+# Same pattern for muons.
+composite Zmumu
+  take disjoint(muons l1, muons l2)
+  select l1.charge + l2.charge == 0
+  object Z = l1 + l2
+  select mass(Z) [] 80 100
+
+# A cartesian-product composite: every jet paired with every lepton,
+# regardless of ordering or disjointness.  Useful for overlap studies.
+composite jetLep
+  take cartesian(jets j, leptons l)
+  select dR(j, l) < 0.4
+
+# --- REGIONS ------------------------------------------------------------
+
+region baseline
+  select size(jets) >= 2
+  select MET > 100
+
+# Signal region that INHERITS baseline's selection and then tightens.
+region SRZ
+  take baseline
+  select size(Zee) + size(Zmumu) >= 1
+  select MET > 200
+  # Binned along MET.
+  bins MET 200 300 400 600 1000
+
+# Control region for top: also inherits baseline.
+region CRtop
+  take baseline
+  select size(leptons) >= 2
+  select size(Zee) == 0
+  select size(Zmumu) == 0
+  sort pT(jets) descend

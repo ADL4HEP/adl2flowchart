@@ -1,0 +1,15 @@
+adl/location.hh
+adl/Parser.cpp
+adl/Parser.h
+adl/Scanner.cpp
+adl/adl2flowchart
+adl/smash
+adl/*.dSYM
+
+ast.dot
+ast.pdf
+fc.dot
+fc.pdf
+
+adl2flowchart
+smash

@@ -1,0 +1,4 @@
+object photons : Photon
+
+object photons
+  take Photon
